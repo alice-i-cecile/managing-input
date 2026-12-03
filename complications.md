@@ -303,6 +303,7 @@ Overloaded actions on the same control that vary by press pattern require carefu
 Splitting these value-modifying operations structurally also helps ensure that the order in which they are applied is automatically reasonable: sanitize first!
 
 Device calibration and sanitization should be handled by `bevy_input`: deadzones, stick drift, clamping, unit conversions for mouse scroll wheel etc, often with per-device settings.
+Calibration is handled per physical control, as wear is non-uniform.
 
 Player preferences should be serialized beside the input map, as a bounded set of "tunables" (borrowing from `bevy_action_map`'s [`Tunable`](https://docs.rs/bevy_action_map/latest/bevy_action_map/mapping/struct.Tunable.html)) for values such as "invert axis", "sensitivity" or `PressPattern` changes for accessibility (see I19).
 This allows them to be saved and loaded smoothly, using the same serialization mechanisms.
@@ -786,3 +787,6 @@ Actually handling migrations is a fairly bespoke operation that is best left to 
 or later in this library's lifecycle.
 To start, explicitly logging the versions and providing an example of how such a migration *could* be handled
 is sufficient.
+
+Loading does not migrate versions silently: a file saved by another version of the app is reported as an error (`LoadError::VersionMismatch`).
+The error arm carries a best-effort candidate (the player's own choices laid over today's defaults), which the app can accept, fix up, or reject. 

@@ -16,6 +16,7 @@ This repo is divided into multiple files to make digesting (and editing) the des
 - [Layered Architecture](layered-architecture.md): a normative description of how input data should flow through Bevy applications
 - [Core Decisions](core-decisions.md): a detailed breakdown of the core challenges in building an input management library, especially for Bevy
 - [Data Structures](data-structures.rs): an at-a-glance collection of the intended final form of the most important data structures, as they would appear in our new library
+- [API Sketches](api-sketches.md): realistic pseudo-code for the most common user-facing bits of the crate
 - [Complications](complications.md): assorted *additional* frustrations that should be considered during design and implementation
 - [Work Plan](work-plan.md): a loose plan for how we can turn this design into library code, in reviewable chunks that get a working (if basic) input manager into user hands ASAP
 
