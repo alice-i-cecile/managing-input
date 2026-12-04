@@ -247,7 +247,7 @@ fn manipulating_contexts(mut actions: Single<&mut ActionState, With<Player>>) {
 // Pausing has a few frustrating properties WRT actions:
 // it must apply to every actor, even those joining late,
 // and we want to resume our previous action contexts easily.
-// See complication A11 for details.
+// See complication A10 for details.
 #[derive(States, Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
 enum GameState { 
     #[default]

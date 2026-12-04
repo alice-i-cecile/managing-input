@@ -372,7 +372,7 @@ This complicates *everything*, by removing the assumption that there is exactly 
 While the most common case is separate input devices (mostly gamepads) per player,
 local multiplayer that shares a keyboard is a real niche use case that would be nice to support.
 
-Note that action-driven bots (A8) pose similar challenges: they require distinct action states,
+Note that action-driven bots (A7) pose similar challenges: they require distinct action states,
 but do not require additional input maps.
 
 **Prior art:** In LWIM, the canonical solution to this is to insert multiple input maps and action state components,
@@ -501,7 +501,7 @@ but the lifecycle issues created by that approach make it a footgun in practice.
 Storing the *input map* in a resource avoids that,
 while tracking *action state* on entity-bound components makes sense: despawned entities should not be taking actions.
 
-Similar care must be taken for the actions of bots (A8), to ensure that input moves the active player, not their synthetic peers!
+Similar care must be taken for the actions of bots (A7), to ensure that input moves the active player, not their synthetic peers!
 
 #### WM4: How is this data structure serialized?
 

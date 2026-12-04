@@ -442,6 +442,96 @@ SENSITIVITY CURVES, PRESS DURATION, DEAD ZONES AND SNAPPING.
 
 #### A6: How do GUIs relate to inputs and actions?
 
+**Status:** Proposed
+
+**Problem:** GUIs have their own complex needs around input handling:
+see `bevy_picking`'s entire event system and bubbling scheme.
+
+They *also* have behaviors that are clearly action-like: cancel, changing focus,
+moving the text cursor and so on.
+This is made particularly complex because screen readers (in Bevy's case, through `accesskit`),
+want to send these action-like requests ("intents" is the term of art), but do not go through the ordinary input path.
+
+These intents / actions are particularly valuable for automatic testing, as they are much more robust
+to cosmetic UI changes than mocking input directly: "click this button" is better than "click this position".
+
+**Prior art:** Right now, Bevy's story here is very messy.
+Each widget hard-codes its own keyboard controls,
+`bevy_input_focus` does not provide input bindings (except for Tab and Shift + Tab bindings, for some reason),
+gamepad support for both navigation and widgets must be added by end users
+and our `accesskit` integration is half-baked and effectively read-only.
+
+`bevy_picking` integration is fairly sophisticated, with complex, bubbling life cycle events,
+but operates in a completely different way from all other input handling in Bevy.
+
+Text fields (along with our other widgets) are handled via `FocusedInput<KeyboardInput>`, which reads raw keyboard events.
+These inputs *already* bubble up from the focused entity, in line with D6, via `InputDispatchPlugin`.
+
+**Solution:** Cleaning this up requires some discipline, and it all starts with intents: which are
+"something I want to do a thing with the UI" (a term borrowed from Flutter).
+
+We should start with the standard set defined by `accesskit`,
+extending it as we find other things that UI elements want to do.
+
+The table below gives the initial set of intents we should ship, and what they're used for:
+
+| Intent                        | From AccessKit? | Context    | Used for                                                                                                 | Default bindings            |
+| ----------------------------- | --------------- | ---------- | -------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `Click`                       | yes             | Widgets    | pressing buttons, toggling checkboxes, selecting items, tabs and rows                                    | Enter, Space, gamepad South |
+| `Increment` / `Decrement`     | yes             | Navigation | stepping sliders                                                                                         | none                        |
+| `SetValue(f64)`               | yes             | -          | setting a slider's value directly (screen readers, voice control)                                        | not bindable                |
+| `Expand` / `Collapse`         | yes             | Navigation | tree rows                                                                                                | none                        |
+| `Scroll(direction)`           | yes             | Navigation | scrolling a scroll area by a page (no widget handles it yet)                                             | none                        |
+| `ScrollIntoView`              | yes             | -          | bringing an element into view                                                                            | not bindable                |
+| `Focus`                       | yes             | -          | focusing an element                                                                                      | not bindable                |
+| `Navigate(direction)`         | no              | Navigation | moving within a widget: list items, tabs, tree rows, slider steps; moving focus spatially when unhandled | arrow keys, D-pad           |
+| `First` / `Last`              | no              | Navigation | jumping to a widget's first or last item, or a slider's ends                                             | Home, End                   |
+| `Dismiss`                     | no              | Dialogs    | closing dialogs and menus                                                                                | Escape, gamepad East        |
+| `FocusNext` / `FocusPrevious` | no              | Widgets    | tab navigation                                                                                           | Tab, Shift + Tab            |
+
+The intents that don't come from AccessKit cover what ARIA leaves to widgets themselves (moving within a widget, dismissing it)
+and focus movement: assistive technology moves its own cursor between elements instead, so it never sends them.
+
+In order to avoid coupling `bevy_ui` to `bevy_actions`, these must be defined
+*below* either crate: `bevy_input_focus` is a perfectly good home,
+and also allows these intents to be reused by other Bevy-based GUI libraries.
+`bevy_a11y` can produce these intents directly, and `bevy_input_focus` defines a very basic (no rebinding) dispatcher.
+This is on by default, but is disabled when `bevy_actions`'s plugin is added, avoidign the pitfalls of negative features.
+
+The primary intended producer for these intents however is `bevy_actions`: which implements the `Action`
+trait for them in a feature-gated module, assigning each of these intents to a context.
+This allows the GUI modifying intents to be rebindable, participate in clashes with other actions and so on,
+and default bindings for both keyboard and gamepad can be provided.
+
+As discussed in D6, we should unify the core strategy used for input routing between `bevy_input` and `bevy_picking`,
+routing each input to a single entity (usually the focused entity, or the entity under a pointer), then bubbling input events up.
+Intents follow the same pattern: each widget can declare that it accepts a given intent, via the `AcceptsIntents` component,
+with un-accepted intents bubbling up.
+
+Input events can be **claimed** by entities on the bubbling path, stopping propagation up.
+While ordinary widgets use `AcceptsIntents`, and gameplay uses `ActionState`, 
+some widgets (e.g. text inputs or input capture for input rebinding) need to claim input events very broadly:
+matching almost any input, rather than just input that corresponds to their actions.
+This is done with the `InputSink` component, defined in `bevy_input`.
+
+In the case of input capture, things get a bit more complicated: 
+we often want to capture *literally all inputs*, including mouse events (which are dispatched to the entity they're pointing at).
+To make that work correctly, we can configure our `InputSink` to absorb *all* input,
+not just the input events in its path, by using `InputSink::capturing`.
+
+Text input also has more complex needs than ordinary actions, even keyboard-based ones.
+`InputEvent` (WI2) correctly throws away much of the information (e.g. typed text) that text input widgets need.
+
+`bevy_input_focus`'s parallel input bubbling system must be subsumed, but text input still needs care:
+
+1. Delete `FocusedInput` and `InputDispatchPlugin`.
+2. Add a `ClaimedKeyboardInput` event, which does not bubble, which wraps the raw `KeyboardInput` message.
+3. Dispatch `ClaimedKeyboardInput` events to the entity that has claimed the key, and read those in the widget as before.
+4. Tab behavior (enter a tab vs change focus) becomes a configurable behavior of each text input widget, defaulting to "change focus".
+5. `InputSink`s used for rebidning should not claim keys (e.g. `Escape`) that you want to forbid rebinding to.
+
+#### A7: How should tests or game AI drive actions?
+
 **Status:** TODO
 
 **Problem:** TODO
@@ -450,27 +540,7 @@ SENSITIVITY CURVES, PRESS DURATION, DEAD ZONES AND SNAPPING.
 
 **Solution:** TODO
 
-#### A7: How does `bevy_picking` fit into all of this?
-
-**Status:** TODO
-
-**Problem:** TODO
-
-**Prior art:** TODO
-
-**Solution:** TODO
-
-#### A8: How should tests or game AI drive actions?
-
-**Status:** TODO
-
-**Problem:** TODO
-
-**Prior art:** TODO
-
-**Solution:** TODO
-
-#### A9: How do we model parameterised or runtime-defined actions?
+#### A8: How do we model parameterised or runtime-defined actions?
 
 E.g. ARPGs
 
@@ -482,7 +552,7 @@ E.g. ARPGs
 
 **Solution:** TODO
 
-#### A10: How do we handle action buffering, so slightly-mistimed actions still count?
+#### A9: How do we handle action buffering, so slightly-mistimed actions still count?
 
 **Status:** TODO
 
@@ -492,7 +562,7 @@ E.g. ARPGs
 
 **Solution:** TODO
 
-#### A11: How should we model pausing?
+#### A10: How should we model pausing?
 
 **Status:** Proposed
 

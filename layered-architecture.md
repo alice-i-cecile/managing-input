@@ -22,7 +22,7 @@ We can think about this as four distinct layers, each building on the last:
   - provides tools and patterns for managing when actions are active
   - provides a serializable mapping data structure, suitable for persistence
     - provides logic for verifying correctness of this map, and makes rebinding easy
-- **game logic layer** (user games, `bevy_editor`, `bevy_input_focus`)
+- **game logic layer** (user games, `bevy_editor`)
   - defines a set of actions
   - controls when various actions are active
   - translates "this action has occurred" into actual gameplay effects like "jump"

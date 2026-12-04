@@ -58,7 +58,8 @@ Let's begin!
 - **Use `bevy_actions` inside of Bevy itself** to allow for standardized rebinding
   - applications like `bevy_inspector` and `bevy_editor`
   - devtools like the render overlay or camera controllers
-  - foundational libraries such as `bevy_ui`: `Activate`, `Cancel` etc as actions
+  - UI libraries respond to standard a11y-compatible intents, defined in `bevy_input_focus`
+    - `bevy_actions` ships a set of rebindable actions that generate these intents
   - random hotkeys in assorted examples
 
 These decisions yield the following basic architecture:

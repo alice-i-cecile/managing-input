@@ -144,7 +144,7 @@ See D4 and I19 for discussion.
 
 ## Side Quest B: Action Buffering
 
-Add action buffering (A10).
+Add action buffering (A9).
 
 ## Side Quest R: Reflection
 
