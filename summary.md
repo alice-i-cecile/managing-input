@@ -42,7 +42,6 @@ Let's begin!
   - empower `bevy_input` as the home of input unification
   - input device hardware corrections, like gamepad drift
   - unified buttonlike / axislike etc types, defined as enums
-  - derived inputs like "hold" and "tap"
 - **State-machine model of actions**, emitting observable events on transitions
   - users can read the action's state (using systems) or listen to events caused by the change in state (using observers)
 - **Simple core, unfolding complexity**
