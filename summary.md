@@ -45,9 +45,7 @@ Let's begin!
 - **State-machine model of actions**, emitting observable events on transitions
   - users can read the action's state (using systems) or listen to events caused by the change in state (using observers)
 - **Simple core, unfolding complexity**
-  - common cases never require knowing about advanced features
-  - fully optional, lightweight contexts for managing the set of active actions
-  - opt-in local multiplayer
+  - common cases never require knowing about advanced features (contexts, local multiplayer, run condition integration...)
   - prefer simple helpers and usage examples over adding more features where viable
 - **Serialization of the input map is the most important technical concern**
   - key requirement, but very easy to complicate by being clever
@@ -68,7 +66,7 @@ These decisions yield the following basic architecture:
 - types for actions, like in BEI
 - per-actor `ActionState` components
 - listen for actions using observers; check action state using systems
-- contexts are simple and optional, used for enabling and disabling groups of actions
+- contexts are used to group and configure actions, with an implicit default
 
 See [layered-architecture](layered-architecture.md) for a more philosophical treatment of the design,
 and [core-decisions](core-decisions.md) for rationale and prior art.
