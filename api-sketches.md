@@ -231,8 +231,6 @@ struct ChatBox;
 ```rust
 fn manipulating_contexts(mut actions: Single<&mut ActionState, With<Player>>) {
     actions.switch_context(Driving);           // enable one context, disable all other non-default contexts
-    actions.push_context(Paused);              // a temporary layer on top of other contexts; only Paused + DefaultContext will be responsive   
-    actions.pop_context(Paused);               // removes the temporary layer, returning to the previous game state
     actions.disable_context(Driving);          // present but inactive: still absorbs matching inputs
     actions.enable_context(Swimming);          // enables a context that was previously disabled
     actions.remove_context(Driving);           // fully remove from the entity, no longer absorbs matching inputs (rare)
@@ -240,6 +238,43 @@ fn manipulating_contexts(mut actions: Single<&mut ActionState, With<Player>>) {
     actions.disable(Jump);                     // per action disabling: character controllers, grayed out abilities
     actions.require_release_all();             // held inputs must be released before they count (joining, respawning); never cancels
     actions.cancel(Jump);                      // explicit: Canceled, then ignores what's held
+}
+```
+
+```rust
+// In Bevy, pausing is commonly modelled using states.
+//
+// Pausing has a few frustrating properties WRT actions:
+// it must apply to every actor, even those joining late,
+// and we want to resume our previous action contexts easily.
+// See complication A11 for details.
+#[derive(States, Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+enum GameState { 
+    #[default]
+    Playing, 
+    Paused
+}
+
+#[derive(InputContext)]
+// This sugar allows us to attach run conditions to "when are these contexts active"
+// This works by storing boxed run-condition-shaped-functions, and evaluating them in an exclusive system :3
+#[context(path = "player::OnFoot", run_if = in_state(GameState::Playing))]
+struct OnFoot;
+
+#[derive(InputContext)]
+// We want this context to operate when the game is paused *or* unpaused, to allow for toggling.
+#[context(path = "ui::pause_menu")]
+struct PauseMenu;
+
+#[derive(Action)]
+#[action(path = "ui::toggle_pause", context = PauseMenu)]
+struct TogglePause;
+
+fn toggle_pause(_: On<Fired<TogglePause>>, state: Res<State<GameState>>, mut next: ResMut<NextState<GameState>>) {
+    next.set(match state.get() {
+        GameState::Playing => GameState::Paused,
+        GameState::Paused => GameState::Playing
+    });
 }
 ```
 

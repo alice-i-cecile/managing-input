@@ -492,6 +492,52 @@ E.g. ARPGs
 
 **Solution:** TODO
 
+#### A11: How should we model pausing?
+
+**Status:** Proposed
+
+**Problem:** Pausing is a very common behavior with surprisingly frustrating dynamics.
+In the context of actions, there are two annoyances:
+
+1. Pausing should apply to *every* actor, even those that somehow get spawned when the game is paused.
+2. When the game is unpaused, you want to immediately resume any other contexts that were previously active.
+
+Simply disabling and enabling contexts manually *works*, but requires a fair bit of bookkeeping for a very common pattern.
+
+**Prior Art:** The idiomatic way to handle pausing in Bevy is with a `State`, in the `bevy_states` sense.
+By hooking into that pattern, we can make this easier.
+
+LWIM, as it often does, forces users to handle this case on their own: by adding a run condition to the correct input management systems.
+BEI has a dedicated `ActiveInStates` component, attached to the context entity (feature-gated).
+BAM uses a feature-gated `active_in_state` method declared during context declaration, with a more general `active_if` helperewhich accepts a run condition.
+
+**Solution:** The first thing to notice is that "these actions don't work when the game is paused" is clearly a context-level problem:
+it's a property of a group of related actions, and should ideally be defined on the context.
+
+What want is another filtering layer, on *top* of ordinary context enabling / disabling,
+which is both global (annoyance 1) and doesn't clobber our tracking of what contexts are currently enabled or disabled (annoyance 2).
+
+But how do we so elegantly?
+
+Fortunately, we already *have* a nice way to say "this logic shouldn't work when these conditions are true": run conditions!
+Unlike in LWIM though, our contexts aren't processed directly, so we can't just slap on run conditions onto our systems.
+We can do just as well though, by simply storing "functions that are shaped like run conditions" (accesses arbitrary read-only world data, returns a bool) somewhere.
+A `ContextConditions` resource is as good of a place to put them as anywhere,
+giving us an end-user API of:
+
+```rust
+#[derive(InputContext)]
+#[context(run_if = in_state(GameState::Playing))]
+struct OnFoot;
+```
+
+Unlike in BEI and BAM, this integration does not need to feature-gated:
+it's technically completely unaware of `bevy_state`: the `in_state` integration is emergent.
+*Any* run condition can be attached; `in_state` is merely common and convenient.
+
+This needs a manual fallback API too of course: `ContextConditions::set` and `remove` are the underlying methods that get called,
+with the boxed functions added implicitly during context registration (which is itself generally implicit).
+
 ### Rebinding the Map
 
 #### R1: How do we save the mapping to disk?
