@@ -50,9 +50,11 @@ Let's begin!
 - **Serialization of the input map is the most important technical concern**
   - key requirement, but very easy to complicate by being clever
   - no entity hierarchies for actions, no trait objects, just maps and enums
-- **No input consumption**; instead decouple routing, arbitration and exclusivity
+- **Input consumption is a niche tool**, not a central paradigm; instead decouple routing, arbitration and exclusivity
   - send input events to focused entities, then bubble up, with a default `InputRoot`
+  - resolve clashes (Ctrl+S vs S) ahead of time, rather than by lying about what inputs were pressed
   - integrate `bevy_picking` into broader input paradigm
+  - input consumption is declarative; used for widget behavior and during input rebinding
 - **Use `bevy_actions` inside of Bevy itself** to allow for standardized rebinding
   - applications like `bevy_inspector` and `bevy_editor`
   - devtools like the render overlay or camera controllers
